@@ -77,9 +77,17 @@ class TrulySaneOListProcessor(OListProcessor, TrulySaneBlockProcessorMixin):
         super(TrulySaneOListProcessor, self).__init__(*args, **kwargs)
         self.CHILD_RE = re.compile(r"^[ ]{0,%d}((\d+\.))[ ]+(.*)" % (self.tab_length - 1))  # from sane_lists
 
-    def run(self, parent, blocks):
+    def test(self, parent, block):
+        # Leading spaces on the first marker are independent of nested_indent.
+        return not block.startswith('    ') and bool(self.RE.match(block.lstrip(' ')))
 
-        items = self.get_items(blocks.pop(0))
+    def run(self, parent, blocks):
+        block = blocks.pop(0)
+        indent = len(block) - len(block.lstrip(' '))
+        if indent >= self.tab_length:
+            # Measure nested items relative to the first marker.
+            block = re.sub(r'^ {1,%d}' % indent, '', block, flags=re.MULTILINE)
+        items = self.get_items(block)
         sibling = self.lastChild(parent)
 
         if (sibling is not None and sibling.tag in self.SIBLING_TAGS) and (sibling.tag == "ol" or not self.truly_sane):

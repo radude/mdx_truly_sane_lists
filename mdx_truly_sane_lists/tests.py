@@ -16,6 +16,23 @@ class TrulySaneListTest(unittest.TestCase):
         actual = markdown(dedent(raw), extensions=["mdx_truly_sane_lists"])
         self.assertEqual(expected, actual)
 
+    def test_leading_spaces(self):
+        for marker in ('-', '1.'):
+            raw = marker + ' one\n' + marker + ' two'
+            expected = markdown(raw, extensions=["mdx_truly_sane_lists"])
+            for width in (1, 2, 3):
+                indented = '\n'.join(' ' * width + line for line in raw.splitlines())
+                self.assertEqual(expected, markdown(indented, extensions=["mdx_truly_sane_lists"]))
+
+    def test_leading_spaces_with_nested_list(self):
+        raw = '  - one\n    - nested\n  - two'
+        expected = '<ul>\n<li>one<ul>\n<li>nested</li>\n</ul>\n</li>\n<li>two</li>\n</ul>'
+        self.assertEqual(expected, markdown(raw, extensions=["mdx_truly_sane_lists"]))
+
+    def test_four_spaces_still_start_code(self):
+        actual = markdown('    - code', extensions=["mdx_truly_sane_lists"])
+        self.assertEqual('<pre><code>- code\n</code></pre>', actual)
+
     def test_comlex(self):
         raw = '''
         + attributes
